@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project: BIRTHDAY 2025</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #050505;
+            color: #ffffff;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Scanline effect */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.2) 50%,
+                rgba(0,0,0,0.2)
+            );
+            background-size: 100% 4px;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Floating Animation */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Glitch Text Effect */
+        .glitch-wrapper {
+            position: relative;
+        }
+        .glitch-wrapper::before, .glitch-wrapper::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .glitch-wrapper::before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+        .glitch-wrapper::after {
+            left: -2px;
+            text-shadow: -1px 0 #00fff9;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+        @keyframes glitch-anim {
+            0% { clip: rect(30px, 9999px, 10px, 0); }
+            5% { clip: rect(80px, 9999px, 90px, 0); }
+            10% { clip: rect(10px, 9999px, 40px, 0); }
+            100% { clip: rect(50px, 9999px, 60px, 0); }
+        }
+        @keyframes glitch-anim2 {
+            0% { clip: rect(60px, 9999px, 80px, 0); }
+            5% { clip: rect(10px, 9999px, 20px, 0); }
+            10% { clip: rect(90px, 9999px, 100px, 0); }
+            100% { clip: rect(20px, 9999px, 30px, 0); }
+        }
+
+        /* Confetti Canvas behind content */
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 40;
+            pointer-events: none;
+        }
+
+        .screen-section {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hidden-screen {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.1);
+        }
+
+        /* -----------------------
+           REALISTIC CAKE CSS 
+           ----------------------- */
+        .cake-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            cursor: pointer;
+            transition: transform 0.3s;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .cake-container:hover {
+            transform: scale(1.02);
+        }
+
+        .plate {
+            position: absolute;
+            bottom: 20px;
+            width: 280px;
+            height: 10px;
+            background: #e5e7eb;
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            z-index: 1;
+        }
+
+        .cake-body {
+            position: relative;
+            width: 200px;
+            height: 140px;
+            z-index: 2;
+            bottom: 30px;
+        }
+
+        /* The cake pieces (Left/Right) */
+        .cake-half {
+            position: absolute;
+            width: 100px;
+            height: 100%;
+            background: linear-gradient(to right, #f472b6, #ec4899); /* Pink base */
+            transition: transform 0.8s ease-in-out, opacity 0.5s;
+        }
+
+        .cake-half-left {
+            left: 0;
+            border-radius: 10px 0 0 10px;
+            background: linear-gradient(135deg, #fbcfe8 0%, #f472b6 50%, #ec4899 100%);
+            box-shadow: inset 10px 0 20px rgba(0,0,0,0.1);
+        }
+
+        .cake-half-right {
+            right: 0;
+            border-radius: 0 10px 10px 0;
+            background: linear-gradient(225deg, #fbcfe8 0%, #f472b6 50%, #ec4899 100%);
+            box-shadow: inset -10px 0 20px rgba(0,0,0,0.1);
+        }
+        
+        /* Icing/Filling layers */
+        .filling {
+            position: absolute;
+            width: 100%;
+            height: 10px;
+            background: #fff1f2; /* Cream color */
+            top: 50%;
+            transform: translateY(-50%);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .top-icing {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 40px;
+            background: #fff; /* White frosting */
+            z-index: 3;
+        }
+
+        .cake-half-left .top-icing {
+            border-radius: 10px 0 0 0;
+            background: linear-gradient(to bottom, #ffffff, #fce7f3);
+        }
+        .cake-half-right .top-icing {
+            border-radius: 0 10px 0 0;
+            background: linear-gradient(to bottom, #ffffff, #fce7f3);
+        }
+
+        /* Drips */
+        .drip {
+            position: absolute;
+            top: 35px;
+            width: 20px;
+            height: 25px;
+            background: #fce7f3;
+            border-radius: 0 0 20px 20px;
+            z-index: 4;
+        }
+        .d1 { left: 10px; height: 35px; }
+        .d2 { left: 40px; height: 25px; }
+        .d3 { left: 70px; height: 30px; } /* On left half */
+        
+        .d4 { left: 10px; height: 30px; } /* On right half */
+        .d5 { left: 40px; height: 25px; }
+        .d6 { left: 70px; height: 35px; }
+
+        /* Candle */
+        .candle-stick {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 50px;
+            background: repeating-linear-gradient(45deg, #fcd34d, #fcd34d 5px, #f59e0b 5px, #f59e0b 10px);
+            border-radius: 4px;
+            z-index: 10;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            transition: opacity 0.5s;
+        }
+
+        .candle-flame {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 28px;
+            background: radial-gradient(ellipse at bottom, #fef08a, #facc15, #ef4444);
+            border-radius: 50% 50% 20% 20%;
+            box-shadow: 0 0 10px #facc15, 0 0 20px #ef4444;
+            animation: flicker 0.2s infinite alternate;
+            transform-origin: center bottom;
+        }
+
+        @keyframes flicker {
+            0% { transform: translateX(-50%) scale(1) rotate(-2deg); opacity: 1; }
+            100% { transform: translateX(-50%) scale(0.9) rotate(2deg); opacity: 0.8; }
+        }
+
+        /* Knife Cursor */
+        .cursor-knife {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="%23ff0000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-7-7 2-2 7 7v2h-2z"/><path d="M3 7a2 2 0 0 1 2-2h6v2H5v12h14v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>') 16 16, auto;
+        }
+
+        .cut-left {
+            transform: translate(-40px, 10px) rotate(-5deg);
+        }
+        .cut-right {
+            transform: translate(40px, 10px) rotate(5deg);
+        }
+
+        /* Input Styling */
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        /* Pulsing arrow */
+        @keyframes pointDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+        .arrow-pulse {
+            animation: pointDown 1s infinite;
+        }
+    </style>
+</head>
+<body class="bg-black text-cyan-400">
+
+    <!-- Scanline Overlay -->
+    <div class="scanlines"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Background Grid -->
+    <div class="fixed inset-0 z-0 opacity-20" 
+         style="background-image: linear-gradient(#00f7ff 1px, transparent 1px), linear-gradient(90deg, #00f7ff 1px, transparent 1px); background-size: 50px 50px; perspective: 1000px; transform: rotateX(20deg) scale(1.2);">
+    </div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div id="app" class="relative z-10 w-full h-full">
+
+        <!-- LAYER 1: WELCOME & INITIALIZE -->
+        <div id="layer-1" class="screen-section">
+            <div class="text-center space-y-8 p-8 bg-black/80 border-2 border-cyan-500/30 backdrop-blur-md rounded-lg shadow-[0_0_50px_rgba(0,255,255,0.15)] max-w-lg w-full mx-4 relative overflow-hidden">
+                <!-- Decorative Corner Lines -->
+                <div class="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-cyan-500"></div>
+                <div class="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-cyan-500"></div>
+                <div class="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-cyan-500"></div>
+                <div class="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-cyan-500"></div>
+
+                <div class="space-y-4">
+                    <p class="text-xs tracking-[0.4em] text-cyan-600 font-bold uppercase">System Secure</p>
+                    <h1 class="text-5xl font-cyber font-bold text-white glitch-wrapper" data-text="PROTOCOL 2025">
+                        PROTOCOL 2025
+                    </h1>
+                </div>
+                
+                <div class="h-px w-full bg-gradient-to-r from-transparent via-cyan-500 to-transparent my-6"></div>
+
+                <button onclick="switchLayer('layer-1', 'layer-name')" class="group relative w-full h-16 bg-cyan-900/20 border border-cyan-500 hover:bg-cyan-500/10 transition-all duration-300 overflow-hidden">
+                    <div class="absolute inset-0 w-1 bg-cyan-500 transition-all duration-300 group-hover:w-full opacity-20"></div>
+                    <div class="flex items-center justify-center gap-3 relative z-10">
+                        <span class="font-cyber tracking-widest text-lg text-cyan-300 group-hover:text-white transition-colors">INITIALIZE LINK</span>
+                        <i class="fas fa-chevron-right text-cyan-400 group-hover:translate-x-2 transition-transform"></i>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- LAYER 1.5: NAME ENTRY -->
+        <div id="layer-name" class="screen-section hidden-screen">
+            <div class="text-center p-8 max-w-md w-full bg-black/90 border border-cyan-500/50 rounded-lg shadow-[0_0_30px_rgba(6,182,212,0.2)]">
+                <i class="fas fa-user-circle text-5xl text-cyan-400 mb-6 animate-pulse"></i>
+                <h2 class="text-2xl font-cyber text-white mb-4">IDENTIFY YOURSELF</h2>
+                <p class="text-xs font-mono text-gray-400 mb-6">ENTER YOUR AGENT NAME FOR CLEARANCE</p>
+
+                <input type="text" id="input-name" placeholder="ENTER NAME..." class="w-full h-14 bg-gray-900 border-b-2 border-cyan-500 text-white text-xl font-cyber text-center focus:outline-none focus:bg-gray-800 transition-colors uppercase mb-6" autocomplete="off">
+
+                <button onclick="submitName()" class="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-black font-bold font-cyber rounded transition-all duration-300 transform hover:scale-105">
+                    CONFIRM IDENTITY
+                </button>
+            </div>
+        </div>
+
+        <!-- LAYER 2: SECURITY LEVEL (BIRTHDAY CHECK) -->
+        <div id="layer-2" class="screen-section hidden-screen">
+            <div class="text-center p-8 max-w-md w-full">
+                <div class="mb-8">
+                    <i class="fas fa-shield-alt text-6xl text-red-500 animate-pulse mb-4"></i>
+                    <h2 class="text-3xl font-cyber text-red-500 glitch-wrapper" data-text="SECURITY CHECK">SECURITY CHECK</h2>
+                    <p class="text-sm font-mono text-gray-400 mt-2">BIOMETRIC DATE REQUIRED</p>
+                </div>
+
+                <div class="bg-gray-900/80 border border-red-500/50 p-6 rounded-lg shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+                    <p class="text-xs font-mono text-left text-red-400 mb-4">WELCOME, <span id="display-agent-name" class="text-white font-bold">AGENT</span>. VERIFY DATE (YYYY/MM/DD).</p>
+                    
+                    <div class="flex justify-center items-center gap-2 mb-6">
+                        <input type="number" id="input-year" placeholder="YYYY" class="w-24 h-16 bg-black border-2 border-red-500/50 text-white text-2xl font-cyber text-center focus:border-red-500 focus:outline-none focus:shadow-[0_0_15px_rgba(239,68,68,0.5)] rounded transition-all" maxlength="4" oninput="if(this.value.length > 4) this.value = this.value.slice(0, 4);">
+                        <span class="text-2xl text-gray-600">/</span>
+                        <input type="number" id="input-month" placeholder="MM" class="w-16 h-16 bg-black border-2 border-red-500/50 text-white text-2xl font-cyber text-center focus:border-red-500 focus:outline-none focus:shadow-[0_0_15px_rgba(239,68,68,0.5)] rounded transition-all" maxlength="2" oninput="if(this.value.length > 2) this.value = this.value.slice(0, 2);">
+                        <span class="text-2xl text-gray-600">/</span>
+                        <input type="number" id="input-day" placeholder="DD" class="w-16 h-16 bg-black border-2 border-red-500/50 text-white text-2xl font-cyber text-center focus:border-red-500 focus:outline-none focus:shadow-[0_0_15px_rgba(239,68,68,0.5)] rounded transition-all" maxlength="2" oninput="if(this.value.length > 2) this.value = this.value.slice(0, 2);">
+                    </div>
+
+                    <button onclick="verifyBirthday()" class="w-full py-3 bg-red-900/30 border border-red-500 hover:bg-red-500 hover:text-black text-red-500 font-bold font-cyber rounded transition-all duration-300">
+                        VERIFY IDENTITY
+                    </button>
+                    <p id="error-msg" class="text-red-500 font-mono text-xs mt-3 h-4 opacity-0 transition-opacity">ACCESS DENIED. INCORRECT DATE.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- LAYER 3: INTERACTIVE CEREMONY -->
+        <div id="layer-3" class="screen-section hidden-screen bg-gradient-to-b from-black via-gray-900 to-indigo-950">
+            <div class="relative z-50 text-center px-4 w-full flex flex-col items-center">
+
+                <!-- STAGE 1: INITIATE BUTTON -->
+                <div id="stage-initiate" class="flex flex-col items-center">
+                    <h2 class="text-3xl font-cyber text-white mb-8">SYSTEM UNLOCKED</h2>
+                    <div class="arrow-pulse mb-4 text-pink-500">
+                        <i class="fas fa-arrow-down text-3xl"></i>
+                    </div>
+                    <button onclick="startCakePhase()" class="relative group px-10 py-5 bg-transparent overflow-hidden rounded-lg">
+                        <div class="absolute inset-0 w-full h-full bg-gradient-to-r from-pink-600 to-purple-600 opacity-70 group-hover:opacity-100 transition-opacity animate-pulse"></div>
+                        <div class="absolute inset-0 w-full h-full border-2 border-white rounded-lg filter blur-sm opacity-50"></div>
+                        <span class="relative text-2xl font-bold font-cyber text-white uppercase tracking-widest flex items-center gap-3">
+                            <i class="fas fa-power-off"></i> Initiate Celebration
+                        </span>
+                    </button>
+                    <p class="text-gray-400 font-mono text-sm mt-4 animate-pulse">Waiting for manual trigger...</p>
+                </div>
+
+                <!-- STAGE 2: CUT THE CAKE -->
+                <div id="stage-cake" class="hidden flex-col items-center">
+                    <h2 class="text-2xl font-cyber text-pink-400 mb-8 animate-bounce">PROTOCOL: SLICE THE CORE</h2>
+                    
+                    <div class="cake-container" onclick="cutCake()" title="Click to cut!">
+                        
+                        <!-- Candle -->
+                        <div class="candle-stick">
+                            <div class="candle-flame"></div>
+                        </div>
+
+                        <!-- Cake Body -->
+                        <div class="cake-body">
+                            <!-- Left Half -->
+                            <div class="cake-half cake-half-left" id="cake-left">
+                                <div class="top-icing"></div>
+                                <div class="filling"></div>
+                                <div class="drip d1"></div>
+                                <div class="drip d2"></div>
+                                <div class="drip d3"></div>
+                            </div>
+
+                            <!-- Right Half -->
+                            <div class="cake-half cake-half-right" id="cake-right">
+                                <div class="top-icing"></div>
+                                <div class="filling"></div>
+                                <div class="drip d4"></div>
+                                <div class="drip d5"></div>
+                                <div class="drip d6"></div>
+                            </div>
+                        </div>
+
+                        <!-- Plate -->
+                        <div class="plate"></div>
+
+                    </div>
+                    <p class="text-gray-400 font-mono text-xs mt-4">CLICK THE CAKE TO PROCEED</p>
+                </div>
+
+                <!-- STAGE 3: MAKE A WISH (SIMULATION OR GOOGLE FORM) -->
+                <div id="stage-wish" class="hidden flex-col items-center max-w-md w-full">
+                    <div class="bg-black/90 border border-purple-500 p-6 rounded-lg w-full shadow-[0_0_30px_rgba(168,85,247,0.3)]">
+                        <i class="fas fa-star text-yellow-400 text-4xl mb-4 animate-spin-slow"></i>
+                        <h3 class="text-xl font-cyber text-purple-400 mb-4">UPLOAD A WISH</h3>
+                        
+                        <!-- Wish Input -->
+                        <textarea id="wish-input" placeholder="Type your secret wish here..." class="w-full bg-gray-900 border border-purple-500/50 text-white p-3 rounded mb-4 font-mono focus:border-purple-400 focus:outline-none resize-none h-32"></textarea>
+                        
+                        <!-- Simulation Status Log -->
+                        <div id="upload-status" class="h-0 overflow-hidden transition-all duration-300 mb-2 text-left font-mono text-[10px] text-green-400">
+                            <!-- Logs will appear here -->
+                        </div>
+
+                        <p class="text-[10px] text-gray-500 mb-4 text-left font-mono">
+                            <i class="fas fa-lock"></i> SECURE CHANNEL: ENCRYPTED<br>
+                            DESTINATION: UNIVERSE_SERVER_1340
+                        </p>
+
+                        <button id="btn-transmit" onclick="submitWish()" class="w-full py-2 bg-purple-600 hover:bg-purple-500 rounded font-bold text-white transition-all flex justify-center items-center gap-2">
+                            <i class="fas fa-paper-plane"></i> TRANSMIT TO UNIVERSE
+                        </button>
+                    </div>
+                </div>
+
+                <!-- STAGE 4: FINAL REVEAL -->
+                <div id="stage-final" class="hidden flex-col items-center">
+                    
+                    <!-- Age Display Section -->
+                    <div class="mb-6 p-4 border-2 border-pink-500 rounded-lg bg-black/70 shadow-[0_0_30px_rgba(236,72,153,0.3)] transform scale-110">
+                        <p class="font-mono text-pink-400 text-sm mb-1">SUBJECT: <span id="final-name" class="text-white font-bold"></span></p>
+                        <div class="flex flex-col items-center mt-2">
+                            <span class="text-gray-400 text-xs">AGE DETECTED</span>
+                            <span id="display-age" class="text-5xl font-cyber font-bold text-white drop-shadow-[0_0_10px_rgba(255,255,255,0.8)]">--</span>
+                        </div>
+                    </div>
+
+                    <h1 class="text-5xl md:text-7xl font-cyber font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 mb-6 drop-shadow-[0_0_10px_rgba(255,255,255,0.3)] animate-float">
+                        HAPPY<br>BIRTHDAY
+                    </h1>
+
+                    <p class="text-lg md:text-xl font-mono text-cyan-300 mb-8 max-w-lg mx-auto leading-relaxed border-l-2 border-cyan-500 pl-4 text-left">
+                        <span class="text-white block mb-2 font-bold">WISH UPLOADED SUCCESSFULLY.</span>
+                        Wishing you a phenomenal year ahead. May your systems run bug-free and your joy be infinite.
+                    </p>
+                    
+                    <button onclick="location.reload()" class="px-6 py-2 border border-gray-600 rounded-full text-gray-400 hover:text-white hover:border-white transition">
+                        <i class="fas fa-redo"></i> REBOOT SYSTEM
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 
+       HIDDEN GOOGLE FORM INFRASTRUCTURE 
+       This iframe prevents the page from redirecting when the form submits.
+    -->
+    <iframe name="hidden_iframe" id="hidden_iframe" style="display:none;"></iframe>
+    
+    <!-- 
+       OPTIONAL: GOOGLE FORM
+       If you want to receive real data silently, create a Google Form, get the entry IDs, 
+       and paste them below in the javascript config.
+    -->
+    <form id="google-form" action="" method="post" target="hidden_iframe" style="display:none;">
+        <!-- Input for Name -->
+        <input type="text" name="" id="gf-name">
+        <!-- Input for Wish -->
+        <input type="text" name="" id="gf-wish">
+        <!-- Input for Age -->
+        <input type="text" name="" id="gf-age">
+    </form>
+
+    <!-- SOUND EFFECTS -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'click') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+                gainNode.gain.setValueAtTime(0.05, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'slice') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.1);
+                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'process') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.linearRampToValueAtTime(1200, now + 0.05);
+                gainNode.gain.setValueAtTime(0.05, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (type === 'win') {
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.value = freq;
+                    g.gain.setValueAtTime(0.05, now + (i*0.1));
+                    g.gain.exponentialRampToValueAtTime(0.001, now + (i*0.1) + 0.5);
+                    o.start(now + (i*0.1));
+                    o.stop(now + (i*0.1) + 0.5);
+                });
+            }
+        }
+    </script>
+
+    <!-- LOGIC -->
+    <script>
+        // ==========================================
+        // CONFIGURATION: GOOGLE FORMS MODE ENABLED
+        // ==========================================
+        const USE_GOOGLE_FORMS = true; 
+
+        // 1. YOUR FORM ID: 
+        const FORM_ID = "1FAIpQLSdZR_xYXFA2ZubLZPnoNqg3K4u1FKpqDmaCKCbxbv1H5fF9Rg"; 
+        
+        const GF_ACTION_URL = `https://docs.google.com/forms/d/e/${FORM_ID}/formResponse`;
+
+        // 2. YOUR ENTRY IDs:
+        const GF_ENTRY_NAME = "entry.1780878128"; 
+        const GF_ENTRY_WISH = "entry.1490910312"; 
+        const GF_ENTRY_AGE  = "entry.dummy"; // No age field provided in link
+        // ==========================================
+
+
+        // Global variables to store user data
+        let userData = {
+            name: "AGENT",
+            year: 0
+        };
+
+        function switchLayer(fromId, toId) {
+            const fromEl = document.getElementById(fromId);
+            const toEl = document.getElementById(toId);
+            
+            fromEl.classList.add('hidden-screen');
+            setTimeout(() => {
+                fromEl.style.display = 'none';
+                toEl.style.display = 'flex';
+                setTimeout(() => {
+                    toEl.classList.remove('hidden-screen');
+                }, 50);
+            }, 500);
+            playSound('click');
+        }
+
+        // LAYER 1.5: NAME SUBMISSION
+        function submitName() {
+            const nameInput = document.getElementById('input-name').value;
+            if(nameInput.trim() !== "") {
+                userData.name = nameInput.toUpperCase();
+                document.getElementById('display-agent-name').innerText = userData.name;
+                document.getElementById('final-name').innerText = userData.name;
+                switchLayer('layer-name', 'layer-2');
+            } else {
+                document.getElementById('input-name').classList.add('border-red-500');
+                setTimeout(() => document.getElementById('input-name').classList.remove('border-red-500'), 500);
+            }
+        }
+
+        // LAYER 2: VERIFY BIRTHDAY
+        function verifyBirthday() {
+            const yearInput = document.getElementById('input-year').value;
+            const monthInput = document.getElementById('input-month').value;
+            const dayInput = document.getElementById('input-day').value;
+            const errorMsg = document.getElementById('error-msg');
+
+            const year = parseInt(yearInput);
+            const month = parseInt(monthInput);
+            const day = parseInt(dayInput);
+            const currentYear = new Date().getFullYear();
+
+            const isValidDate = (d, m, y) => {
+                const date = new Date(y, m - 1, d);
+                return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+            };
+
+            if (yearInput.length === 4 && year >= 1900 && year <= currentYear && isValidDate(day, month, year)) {
+                userData.year = year;
+                playSound('win');
+                errorMsg.style.opacity = '0';
+                switchLayer('layer-2', 'layer-3');
+            } else {
+                playSound('error');
+                errorMsg.innerText = "ACCESS DENIED. INVALID DATE.";
+                errorMsg.style.opacity = '1';
+                const container = document.querySelector('#layer-2 .bg-gray-900');
+                container.style.transform = 'translateX(10px)';
+                setTimeout(() => container.style.transform = 'translateX(-10px)', 50);
+                setTimeout(() => container.style.transform = 'translateX(10px)', 100);
+                setTimeout(() => container.style.transform = 'translateX(0)', 150);
+            }
+        }
+
+        // LAYER 3: STAGE MANAGEMENT
+        function switchStage(hideId, showId) {
+            const hideEl = document.getElementById(hideId);
+            const showEl = document.getElementById(showId);
+            hideEl.style.display = 'none';
+            showEl.style.display = 'flex';
+            playSound('click');
+        }
+
+        function startCakePhase() {
+            switchStage('stage-initiate', 'stage-cake');
+            document.body.classList.add('cursor-knife');
+        }
+
+        function cutCake() {
+            playSound('slice');
+            const left = document.getElementById('cake-left');
+            const right = document.getElementById('cake-right');
+            const candle = document.querySelector('.candle-stick');
+            
+            left.classList.add('cut-left');
+            right.classList.add('cut-right');
+            candle.style.opacity = '0'; 
+
+            document.body.classList.remove('cursor-knife');
+
+            setTimeout(() => {
+                switchStage('stage-cake', 'stage-wish');
+            }, 1500);
+        }
+
+        function submitWish() {
+            const wishText = document.getElementById('wish-input').value;
+            const btn = document.getElementById('btn-transmit');
+            const statusBox = document.getElementById('upload-status');
+            
+            playSound('click');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ENCRYPTING...';
+            btn.disabled = true;
+            statusBox.style.height = '60px'; 
+            statusBox.innerHTML = "> Initializing Hidden Uplink...<br>";
+
+            // LOGIC SPLIT: SIMULATION VS GOOGLE FORM
+            if (USE_GOOGLE_FORMS) {
+                // Populate Hidden Form
+                const gForm = document.getElementById('google-form');
+                gForm.action = GF_ACTION_URL;
+                
+                // IMPORTANT: Ensure names match Google's IDs exactly
+                document.getElementById('gf-name').name = GF_ENTRY_NAME;
+                document.getElementById('gf-name').value = userData.name;
+                
+                document.getElementById('gf-wish').name = GF_ENTRY_WISH;
+                document.getElementById('gf-wish').value = wishText;
+
+                // Debug logs
+                statusBox.innerHTML += "> Target: " + FORM_ID.substring(0,6) + "...<br>";
+                statusBox.innerHTML += "> Packing Data...<br>";
+
+                // SUBMIT
+                try {
+                    gForm.submit();
+                    statusBox.innerHTML += "> Transmission Packet Sent.<br>";
+                } catch(e) {
+                    statusBox.innerHTML += "> Error: " + e.message + "<br>";
+                }
+                
+                // Fake delay for UI
+                setTimeout(() => {
+                    statusBox.innerHTML += "> Payload Delivered.<br>";
+                    statusBox.scrollTop = statusBox.scrollHeight;
+                    finishSequence();
+                }, 2000);
+
+            } else {
+                // DEFAULT SIMULATION
+                const logs = [
+                    "> Establishing secure link...",
+                    "> Encrypting payload (AES-256)...",
+                    "> Uploading to cloud server...",
+                    "> 100% Complete."
+                ];
+
+                let i = 0;
+                const logInterval = setInterval(() => {
+                    if(i < logs.length) {
+                        statusBox.innerHTML += logs[i] + "<br>";
+                        statusBox.scrollTop = statusBox.scrollHeight;
+                        playSound('process'); 
+                        i++;
+                    } else {
+                        clearInterval(logInterval);
+                        finishSequence();
+                    }
+                }, 600);
+            }
+            
+            function finishSequence() {
+                btn.innerHTML = '<i class="fas fa-check"></i> SENT';
+                btn.classList.remove('bg-purple-600');
+                btn.classList.add('bg-green-600');
+                
+                setTimeout(() => {
+                    playSound('win');
+                    // Calculate Age
+                    const currentYear = new Date().getFullYear();
+                    const age = currentYear - userData.year;
+                    document.getElementById('display-age').innerText = age + " YEARS";
+
+                    switchStage('stage-wish', 'stage-final');
+                    fireConfetti();
+                }, 1000);
+            }
+        }
+
+        function fireConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+            var randomInRange = (min, max) => Math.random() * (max - min) + min;
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+             ['layer-name', 'layer-2', 'layer-3'].forEach(id => document.getElementById(id).style.display = 'none');
+             document.getElementById('wish-input').value = "";
+        });
+    </script>
+</body>
+</html>
